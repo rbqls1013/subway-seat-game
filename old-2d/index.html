@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>지하철 자리 낚시</title>
+<meta name="claude:search" content="A Korean mobile web game set on a morning subway. The player stays seated and taps fake about-to-stand-up actions to annoy the person waiting for the seat until they storm off red-faced. Turn-based casual comedy game with an illustrated train car, stress bar and ten stations.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@500;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;background:#1d3b73;color:#14264a;font:500 16px/1.4 "Noto Sans KR",sans-serif;overflow:hidden}
+#app{height:100%;max-width:480px;margin:auto;display:flex;flex-direction:column;position:relative;background:#1d3b73;overflow:hidden}
+header{background:#fff;padding:10px 16px 12px}
+.now{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+h1{font:400 24px/1.1 "Do Hyeon",sans-serif;margin:0}
+#score{font:400 20px/1.1 "Do Hyeon",sans-serif;white-space:nowrap}
+#line{display:flex;margin-top:10px;height:12px;align-items:center;background:linear-gradient(#ef7c1c,#ef7c1c) center/100% 4px no-repeat;justify-content:space-between}
+#line i{width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid #ef7c1c}
+#line i.past{background:#ef7c1c}
+#line i.here{width:16px;height:16px;background:#14264a;border-color:#14264a}
+#scene{flex:1;min-height:0;position:relative;overflow:hidden;background:#dfe3dc}
+#scene svg{position:absolute;inset:0;width:100%;height:100%}
+.meter{display:flex;align-items:center;gap:10px;background:#14264a;color:#fff;padding:8px 16px;font-size:14px;white-space:nowrap}
+.meter div{flex:1;height:14px;border-radius:7px;background:#3d5488;overflow:hidden}
+#bar{display:block;height:100%;width:0;background:#ffc53d;transition:width .35s,background .35s}
+#say{position:absolute;right:12px;top:12px;max-width:34%;background:#fff;border-radius:14px 14px 14px 2px;padding:7px 12px;font-size:15px;font-weight:700}
+#say:empty{display:none}
+#note{margin:0;background:#14264a;color:#fff;padding:9px 16px;font-size:15px;min-height:40px;text-align:center}
+#acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px 12px max(12px,env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+#acts button{min-height:52px;border-radius:12px;background:#fff;padding:6px 12px;text-align:left;word-break:keep-all;font-weight:700;font-size:clamp(13px,3.9vw,15px);line-height:1.2;box-shadow:0 3px 0 #0f2349}
+#acts button:active{transform:translateY(3px);box-shadow:none}
+#acts button:last-child{grid-column:1/-1;background:#ffc53d}
+#acts button:disabled{background:#4a6296;color:#dfe6f5;box-shadow:none;cursor:default}
+#acts.busy{pointer-events:none}
+#acts span{display:block;font-size:13px;font-weight:500;margin-top:3px}
+#acts span:empty{display:none}
+:focus-visible{outline:3px solid #ef7c1c;outline-offset:2px}
+#end{position:absolute;inset:0;background:#ef7c1c;color:#14264a;display:flex;flex-direction:column;justify-content:center;padding:28px;gap:10px}
+#end[hidden]{display:none}
+#end h2{font:400 34px/1.1 "Do Hyeon",sans-serif;margin:0}
+#total{font:400 128px/.95 "Do Hyeon",sans-serif;color:#fff}
+#end p{margin:0;white-space:pre-line;font-size:17px;font-weight:700}
+#again{margin-top:18px;min-height:56px;border-radius:14px;background:#14264a;color:#fff;font-weight:700;font-size:18px}
+#doorL,#doorR{transition:transform .5s}
+.open #doorL{transform:translateX(-88px)}.open #doorR{transform:translateX(88px)}
+#city{animation:ride 5s linear infinite}
+.open #city{animation-play-state:paused}
+#person{transition:transform .45s,opacity .3s}
+#person.off{transform:translateX(330px)}
+#person.wait{transform:translateX(-330px);transition:none}
+#person.rage{animation:rage .12s 5,storm .55s .6s forwards ease-in}
+#head{transition:transform .3s}
+#cam.hop{animation:hop .5s}#cam.sway{animation:sway .5s}#cam.look{animation:look .6s}#cam.rise{animation:rise .65s}
+@keyframes ride{to{transform:translateX(-400px)}}
+@keyframes rage{50%{transform:translateX(7px)}}
+@keyframes storm{to{transform:translateX(-340px)}}
+@keyframes hop{30%{transform:translateY(20px)}60%{transform:translateY(-3px)}}
+@keyframes sway{30%{transform:rotate(-2deg)}70%{transform:rotate(2deg)}}
+@keyframes look{40%,60%{transform:translateX(-32px)}}
+@keyframes rise{40%,60%{transform:translateY(58px)}}
+@media(max-height:700px){#acts button{min-height:44px;padding-block:3px}#acts span{margin-top:0}#acts{gap:6px;padding-top:8px}header{padding-block:7px 8px}#line{margin-top:5px}#note{padding-block:6px;min-height:34px;font-size:14px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#person.rage{opacity:0}}
+</style></head><body>
+<main id="app">
+<header><div class="now"><h1 id="where"></h1><div id="score"></div></div><div id="line" aria-hidden="true"></div></header>
+<div class="meter"><span>앞사람 스트레스</span><div role="progressbar" aria-label="앞사람 스트레스" aria-valuemin="0" aria-valuemax="100" id="prog"><b id="bar"></b></div></div>
+<section id="scene">
+<svg viewBox="0 56 390 364" preserveAspectRatio="xMidYMin slice" role="img" aria-label="앞에 서서 자리를 기다리는 사람">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8cc7e8"/><stop offset="1" stop-color="#ffe0b0"/></linearGradient>
+<clipPath id="hole"><rect x="102" y="40" width="186" height="330"/></clipPath>
+<g id="town"><path d="M0 260V170h50v-40h45v60h40v-80h55v70h45v-30h60v60h50v-50h55V260z" fill="#7f9fc4"/><path d="M0 290v-60h70v-35h50v45h90v-30h70v30h60v-20h60v70z" fill="#4f719f"/></g>
+</defs>
+<g id="cam">
+<rect x="-80" y="-80" width="550" height="560" fill="#e6e9e2"/>
+<rect x="-80" y="372" width="550" height="120" fill="#a9afa8"/>
+<g clip-path="url(#hole)">
+ <g id="outside"><rect x="100" y="40" width="190" height="340" fill="url(#sky)"/><g id="city"><use href="#town"/><use href="#town" x="400"/></g><rect x="100" y="286" width="190" height="90" fill="#8d978f"/></g>
+ <g id="platform" visibility="hidden"><rect x="100" y="40" width="190" height="340" fill="#f7f3e6"/><rect x="100" y="78" width="190" height="34" fill="#ef7c1c"/><text id="sign" x="195" y="102" text-anchor="middle" font-size="20" font-family="Do Hyeon,sans-serif" fill="#fff"></text><rect x="100" y="330" width="190" height="50" fill="#c9c4b2"/><rect x="100" y="338" width="190" height="9" fill="#ffc53d"/></g>
+ <g id="doorL"><path fill-rule="evenodd" d="M102 40h93v332h-93zM116 70v170h66V70z" fill="#c3cac6"/><path d="M192 40h3v332h-3z" fill="#7d8783"/></g>
+ <g id="doorR"><path fill-rule="evenodd" d="M195 40h93v332h-93zM208 70v170h66V70z" fill="#b5bdb9"/></g>
+</g>
+<path d="M94 32h202v340h-8V40H102v332h-8z" fill="#7d8783"/>
+<g id="seats"><path d="M-80 225H72q12 0 12 14v134H-80zM470 225H318q-12 0-12 14v134h164z" fill="#2f5da8"/><path d="M-80 310H84v63H-80zM470 310H306v63h164z" fill="#234a8a"/><path d="M-10 70h78v110H-10zM322 70h90v110h-90z" fill="#9fcbe2" stroke="#7d8783" stroke-width="6"/></g>
+<path d="M-80 26h550" stroke="#7d8783" stroke-width="7"/>
+<g id="person"></g>
+</g>
+<g id="knees"><path d="M48 430q8-62 72-62 60 0 66 62zM204 430q6-62 66-62 64 0 72 62z" fill="#2b3150"/><path d="M48 430q8-62 72-62-46 14-48 62zM204 430q6-62 66-62-44 14-46 62z" fill="#444c74"/></g>
+</svg>
+<div id="say"></div>
+</section>
+<p id="note" aria-live="polite"></p>
+<section id="acts" aria-label="행동"></section>
+<section id="end" hidden><h2>종점입니다</h2><div id="total"></div><p id="rank"></p><p id="detail"></p><button id="again">다시 타기</button></section>
+</main>
+<script src="config.js"></script><script src="engine.js"></script><script src="view.js"></script>
+</body></html>

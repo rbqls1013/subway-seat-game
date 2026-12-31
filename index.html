@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>내릴 듯 말 듯</title>
+<meta name="claude:search" content="A Korean mobile web game set on a morning subway. The player stays seated and, the moment the person waiting for the seat glances up from their phone, taps fake about-to-stand-up actions until they storm off red-faced. One-minute timing and combo comedy game in a colourful 3D toy-block style, with blocky characters, a stress bar and ten stations. It opens on a platform behind the player character, and ends with the annoyed passengers chasing them. A hot-tempered passenger sometimes shows up and can bonk the player, ending the ride early.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;background:#2f9e44;color:#fff;font:16px/1.35 Jua,"Noto Sans KR",sans-serif;overflow:hidden}
+#app{height:100%;max-width:480px;margin:auto;display:flex;flex-direction:column;position:relative;overflow:hidden;--edge:#1b2030}
+h1,h2,#score,#total,.meter span,#acts button,.big{-webkit-text-stroke:4px var(--edge);paint-order:stroke fill}
+header{background:#1e90ff;padding:10px 16px 12px;border-bottom:4px solid var(--edge)}
+.now{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-weight:400;font-size:24px;line-height:1.1;margin:0}
+#score{font-size:19px;line-height:1.1;white-space:nowrap}
+#line{display:flex;margin-top:10px;height:16px;align-items:center;background:linear-gradient(#ffc21a,#ffc21a) left center/var(--go,0%) 6px no-repeat,linear-gradient(var(--edge),var(--edge)) center/100% 6px no-repeat;justify-content:space-between}
+#line i{width:14px;height:14px;border-radius:4px;background:#fff;border:3px solid var(--edge)}
+#line i.past{background:#ffc21a}
+#line i.here{width:20px;height:20px;background:#ff3b30}
+.meter{display:flex;align-items:center;gap:10px;background:#3a4258;padding:7px 16px;white-space:nowrap}
+.meter div{flex:1;height:20px;border-radius:7px;background:#232838;border:3px solid var(--edge);overflow:hidden}
+#bar{display:block;height:100%;width:0;background:#ffc21a;box-shadow:inset 0 5px 0 #ffffff59;transition:width .35s,background .35s}
+#scene{flex:1;min-height:0;position:relative;overflow:hidden;background:#7fd0ff}
+#scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#say{position:absolute;right:10px;top:12px;max-width:36%;background:#fff;color:#1b2030;border:3px solid var(--edge);border-radius:12px;padding:6px 11px;word-break:keep-all}
+#say:empty{display:none}
+#pow{position:absolute;inset:0;display:none;place-items:center;font-size:110px;color:#ffd23e;-webkit-text-stroke:14px var(--edge);paint-order:stroke fill;transform:rotate(-10deg)}
+#pow.on{display:grid;animation:pow 1.1s forwards}
+@keyframes pow{0%{opacity:1;scale:.3}12%{scale:1.25}22%,60%{opacity:1;scale:1}100%{opacity:0;scale:1}}
+#app.wide header,#app.wide .meter,#app.wide #note,#app.wide #acts,#app.wide #combo,#app.wide #mark,#app.wide #say{display:none}
+#title{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;text-align:center;padding:76px 24px max(28px,env(safe-area-inset-bottom))}
+#title[hidden]{display:none}
+#logo{font-weight:400;font-size:clamp(50px,17vw,80px);line-height:1;margin:0;color:#ffd23e;-webkit-text-stroke:12px var(--edge);paint-order:stroke fill;transform:rotate(-4deg)}
+#title p{margin:0 0 12px;padding:9px 12px;background:#1b2030e6;border-radius:12px;word-break:keep-all}
+#mark{position:absolute;left:20%;top:12%;font-size:84px;line-height:1;color:#ff3b30;-webkit-text-stroke:10px #fff;paint-order:stroke fill;opacity:0;pointer-events:none}
+#mark.on{opacity:1;animation:mark .16s}
+@keyframes mark{0%{transform:scale(.2)}70%{transform:scale(1.3)}}
+#combo{position:absolute;left:10px;bottom:10px;visibility:hidden;font-size:26px;line-height:1;color:#ffd23e;-webkit-text-stroke:6px var(--edge);paint-order:stroke fill;white-space:nowrap}
+#combo.on{visibility:visible}
+#combo b{display:block;font-weight:400;transform-origin:left bottom}
+#combo b.hit{animation:mark .18s}
+#combo i{display:block;margin-top:5px;width:104px;height:12px;border:3px solid var(--edge);border-radius:6px;background:var(--edge);overflow:hidden}
+#combo u{display:block;height:100%;background:#ffd23e;transform-origin:left}
+#mute{position:absolute;right:10px;bottom:10px;z-index:5;width:46px;height:46px;padding:0;display:grid;place-items:center;border-radius:12px;background:#3a4258}
+#app.wide #mute{top:10px;bottom:auto}
+#mute .off,#mute.muted .on{display:none}#mute.muted .off{display:inline}
+#pop{position:absolute;left:0;right:0;bottom:24%;text-align:center;font-size:44px;line-height:1;-webkit-text-stroke:9px var(--edge);paint-order:stroke fill;opacity:0;pointer-events:none}
+#pop.go{animation:popup .6s}
+#pop.best{color:#ffd23e;font-size:58px}#pop.bad{color:#c9d0e2;font-size:36px}
+@keyframes popup{0%{opacity:1;transform:scale(.4)}20%{transform:scale(1.15)}30%,65%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-30px)}}
+#acts.lock button{filter:grayscale(1) brightness(.75)}
+#note{margin:0;background:var(--edge);padding:9px 16px;min-height:40px;text-align:center;word-break:keep-all}
+#acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:12px 12px max(14px,env(safe-area-inset-bottom));background:radial-gradient(circle at 50% 42%,#55c566 0 7px,#23833a 7.5px 9px,#0000 9.5px) 0 0/30px 30px #37b24d}
+button{font:inherit;color:#fff;cursor:pointer;touch-action:manipulation;border:3px solid var(--edge)}
+#acts button{min-height:52px;border-radius:12px;background:#1e90ff;padding:4px 8px 8px;word-break:keep-all;font-size:clamp(14px,4.3vw,17px);line-height:1.15;box-shadow:inset 0 -6px 0 #1466c4,inset 0 3px 0 #7cc0ff}
+#acts button:active{transform:translateY(3px);box-shadow:inset 0 -2px 0 #1466c4}
+#acts button:last-child{grid-column:1/-1;background:#ff9f1a;box-shadow:inset 0 -6px 0 #d27400,inset 0 3px 0 #ffd08a}
+#acts button:disabled{background:#77809a!important;box-shadow:inset 0 -6px 0 #555d75!important;cursor:default}
+#acts span{display:block;font-size:14px}
+#acts span:empty{display:none}
+:focus-visible{outline:3px solid #fff;outline-offset:1px}
+#end{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;text-align:center;padding:58px 20px max(24px,env(safe-area-inset-bottom));animation:rise .35s}
+@keyframes rise{0%{opacity:0;transform:translateY(24px)}}
+#end.slapped h2{color:#ff8a80}
+#end[hidden]{display:none}
+#end h2{font-weight:400;font-size:34px;line-height:1.1;margin:0;-webkit-text-stroke-width:6px}
+#total{color:#ffd23e;font-size:88px;line-height:1;-webkit-text-stroke-width:12px}
+#end p{margin:0 0 12px;padding:9px 12px;background:#1b2030e6;border-radius:12px}
+#end p span{display:block}
+#points{font-size:20px;color:#ffd23e}
+.big{width:100%;min-height:62px;border-radius:14px;background:#37b24d;font-size:24px;box-shadow:inset 0 -7px 0 #23833a,inset 0 3px 0 #8be39a}
+.big:active{transform:translateY(3px)}
+@media(max-height:700px){#acts button{min-height:44px;padding:2px 6px 7px}#acts{gap:6px;padding-top:8px}header{padding-block:6px 7px}#line{margin-top:4px}.meter{padding-block:4px}#note{padding-block:5px;min-height:32px;font-size:15px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}#mark.on,#combo b.hit{animation:none}}
+</style></head><body>
+<main id="app">
+<header><div class="now"><h1 id="where"></h1><div id="score"></div></div><div id="line" aria-hidden="true"></div></header>
+<div class="meter"><span>앞사람 스트레스</span><div role="progressbar" aria-label="앞사람 스트레스" aria-valuemin="0" aria-valuemax="100" id="prog"><b id="bar"></b></div></div>
+<section id="scene">
+<div id="mark" aria-hidden="true">!</div><div id="combo"><b id="comboN"></b><i><u id="comboBar"></u></i></div><div id="pop" aria-hidden="true"></div><div id="say"></div><button id="mute"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z" fill="#fff"/><path class="on" d="M15.500 9q2.500 3 0 6M18.500 6.500q4.500 5.500 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button><div id="pow" aria-hidden="true">퍽!</div>
+</section>
+<p id="note" aria-live="polite"></p>
+<section id="acts" aria-label="행동"></section>
+<section id="title"><h2 id="logo">내릴 듯 말 듯</h2><div><p>앞사람이 나를 볼 때 일어나는 척!<br>열받게 해서 보내세요.</p><button id="go" class="big">시작하기</button></div></section>
+<section id="end" hidden><div><h2 id="endTitle"></h2><div id="total"></div></div><div><p><span id="points"></span><span id="rank"></span><span id="detail"></span></p><button id="again" class="big">다시 타기</button></div></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="config.js"></script><script src="engine.js"></script><script src="scene3d.js"></script><script src="sound.js"></script><script src="view.js"></script>
+</body></html>
