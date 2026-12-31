@@ -7,9 +7,9 @@
     ["하… 진짜.", "장난해요?", "또 속았어…"],
     ["아 좀!!", "내릴 거예요, 말 거예요!", "부들부들…"]
   ];
-  const MEAN_LINES = [["뭘 봐.", "뭐.", "가만히 있어라."], ["장난치냐?", "한 번만 더 해봐.", "맞고 싶냐?"]];
+  const MEAN_LINES = [["뭘 봐.", "뭐.", "가만히 있어라."], ["장난치냐?", "아 짜증나게.", "뭐 하자는 거야."]];
   const talk = (p, effect) => {
-    if (p.mean) return pick(MEAN_LINES[p.stress >= C.mean.slapFrom ? 1 : 0]);
+    if (p.mean) return pick(MEAN_LINES[p.stress >= C.stressMax / 2 ? 1 : 0]);
     return effect < .3 ? "그건 아까 봤어요." : pick(LINES[Math.min(3, Math.floor(p.stress / C.stressMax * 4))]);
   };
   const num = n => n.toLocaleString("ko-KR");
@@ -33,7 +33,8 @@
   const gaze = () => {
     const g = s.away ? "react" : s.person.gaze;
     Scene3D.gaze(g);
-    $("mark").className = running && g === "look" ? "on" : "";
+    $("mark").className = !running || s.over ? "" : g === "look" ? "on" : g === "glare" ? "on glare" : "";
+    if (g === "glare" && !s.over) { text("say", "맞고 싶냐?"); text("note", "노려본다! 누르지 말고 참으세요."); }
   };
   const place = () => {
     text("where", s.doorsOpen ? `${C.stations[s.station]}역 · 문 열림` : `다음 역 ${C.stations[Math.min(LAST, s.station + 1)]}`);
@@ -68,7 +69,7 @@
     text("total", s.sent + "명");
     text("points", `${num(s.points)}점 · 최고 ${s.bestCombo}연속`);
     const n = s.sent;
-    text("rank", !s.sent && !s.slapped ? "평화로운 출근길이었다." : s.slapped ? `${C.stations[s.station]}역에서 기절. 사람 봐 가며 하자.`
+    text("rank", !s.sent && !s.slapped ? "평화로운 출근길이었다." : s.slapped ? `${C.stations[s.station]}역에서 기절. 노려볼 땐 참아야 한다.`
       : n >= 10 ? "이 칸의 공공의 적." : n >= 7 ? "엉덩이로 사람을 보내는 경지." : n >= 4 ? "꽤 얄미운 승객." : "그냥 산만한 승객.");
     text("detail", s.points > old ? (old ? `신기록! 전보다 ${num(s.points - old)}점 올랐다` : "첫 기록!") : !old ? "다음엔 꼭 한 명이라도." : old === s.points ? "최고 기록과 동점!" : `최고 기록 ${num(old)}점까지 ${num(old - s.points)}점`);
     $("end").hidden = false;
@@ -93,7 +94,8 @@
         pop(e.lost > 1 ? `${e.lost}연속 끊김` : "안 봤다", "bad");
         text("note", "앞사람은 폰을 보고 있었다. 나를 볼 때 눌러야 한다.");
         combo(); mood();
-      } else if (e.type === "late") pop("한발 늦음", "bad");
+      } else if (e.type === "held") { pop("참았다!"); text("say", ""); text("note", "잘 참았다. 다시 !가 뜨면 누르세요."); }
+      else if (e.type === "late") pop("한발 늦음", "bad");
       else if (e.type === "comboLost") { if (e.combo > 1) { pop(`${e.combo}연속 끊김`, "bad"); Sound.fx("comboLost"); } combo(); }
       else if (e.type === "gaze") gaze();
       else if (e.type === "rage") {
@@ -105,11 +107,11 @@
         person(); mood(); Scene3D.pose("enter"); gaze();
         Sound.fx(s.person.mean ? "mean" : "enter");
         text("say", s.person.mean ? "뭘 봐." : "");
-        if (s.person.mean) text("note", "성격 더러워 보이는 사람이 왔다. 조심!");
+        if (s.person.mean) text("note", "성격 더러운 사람! 노려볼 때는 누르지 마세요.");
       } else if (e.type === "arrive") place();
       else if (e.type === "depart") place();
       else if (e.type === "slap") {
-        text("say", "야!!!"); text("note", "선을 넘었다…"); $("pop").className = ""; Scene3D.pose("slap"); gaze();
+        text("say", "야!!!"); text("note", "노려볼 때 건드렸다…"); Scene3D.motion(e.action.motion); $("pop").className = ""; Scene3D.pose("slap"); gaze();
         setTimeout(() => { if (s.slapped) $("pow").className = "on"; }, 550);
         ending = C.slapSec;
       } else if (e.type === "end") finish();
@@ -167,7 +169,7 @@
   $("scene").addEventListener("pointerdown", () => Scene3D.skip()); // 앉는 장면은 누르면 넘어간다
   requestAnimationFrame(loop);
   const hot = window.claude?.hot;
-  const boot = d => d?.s?.v === 3 && !d.s.over ? play(d.s) : title();
+  const boot = d => d?.s?.v === 4 && !d.s.over ? play(d.s) : title();
   hot?.snapshot?.(() => ({ s: running ? s : null }));
   if (hot?.ready) hot.ready(boot); else boot(hot?.data);
 }

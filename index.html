@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>내릴 듯 말 듯</title>
-<meta name="claude:search" content="A Korean mobile web game set on a morning subway. The player stays seated and, the moment the person waiting for the seat glances up from their phone, taps fake about-to-stand-up actions until they storm off red-faced. One-minute timing and combo comedy game in a colourful 3D toy-block style, with blocky characters, a stress bar and ten stations. It opens on a platform behind the player character, and ends with the annoyed passengers chasing them. A hot-tempered passenger sometimes shows up and can bonk the player, ending the ride early.">
+<meta name="claude:search" content="A Korean mobile web game set on a morning subway. The player stays seated and, the moment the person waiting for the seat glances up from their phone, taps fake about-to-stand-up actions until they storm off red-faced. One-minute timing and combo comedy game in a colourful 3D toy-block style, with blocky characters, a stress bar and ten stations. It opens on a platform behind the player character, and ends with the annoyed passengers chasing them. A hot-tempered passenger sometimes shows up and sometimes glares with a raised fist; tapping then gets the player bonked and ends the ride.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <style>
 *{box-sizing:border-box;min-width:0}
@@ -34,6 +34,7 @@ h1{font-weight:400;font-size:24px;line-height:1.1;margin:0}
 #logo{font-weight:400;font-size:clamp(50px,17vw,80px);line-height:1;margin:0;color:#ffd23e;-webkit-text-stroke:12px var(--edge);paint-order:stroke fill;transform:rotate(-4deg)}
 #title p{margin:0 0 12px;padding:9px 12px;background:#1b2030e6;border-radius:12px;word-break:keep-all}
 #mark{position:absolute;left:20%;top:12%;font-size:84px;line-height:1;color:#ff3b30;-webkit-text-stroke:10px #fff;paint-order:stroke fill;opacity:0;pointer-events:none}
+#mark b{font-weight:400}#mark svg{display:none;overflow:visible;margin-left:-28px}#mark.glare b{display:none}#mark.glare svg{display:block}
 #mark.on{opacity:1;animation:mark .16s}
 @keyframes mark{0%{transform:scale(.2)}70%{transform:scale(1.3)}}
 #combo{position:absolute;left:10px;bottom:10px;visibility:hidden;font-size:26px;line-height:1;color:#ffd23e;-webkit-text-stroke:6px var(--edge);paint-order:stroke fill;white-space:nowrap}
@@ -78,7 +79,7 @@ button{font:inherit;color:#fff;cursor:pointer;touch-action:manipulation;border:3
 <header><div class="now"><h1 id="where"></h1><div id="score"></div></div><div id="line" aria-hidden="true"></div></header>
 <div class="meter"><span>앞사람 스트레스</span><div role="progressbar" aria-label="앞사람 스트레스" aria-valuemin="0" aria-valuemax="100" id="prog"><b id="bar"></b></div></div>
 <section id="scene">
-<div id="mark" aria-hidden="true">!</div><div id="combo"><b id="comboN"></b><i><u id="comboBar"></u></i></div><div id="pop" aria-hidden="true"></div><div id="say"></div><button id="mute"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z" fill="#fff"/><path class="on" d="M15.500 9q2.500 3 0 6M18.500 6.500q4.500 5.500 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button><div id="pow" aria-hidden="true">퍽!</div>
+<div id="mark" aria-hidden="true"><b>!</b><svg viewBox="0 0 24 24" width="84" height="84" fill="none" stroke-linecap="round"><g id="vein"><path d="M9 3q0 6-6 6M15 3q0 6 6 6M9 21q0-6-6-6M15 21q0-6 6-6" stroke="#fff" stroke-width="6"/><path d="M9 3q0 6-6 6M15 3q0 6 6 6M9 21q0-6-6-6M15 21q0-6 6-6" stroke="#6a1bd1" stroke-width="3"/></g></svg></div><div id="combo"><b id="comboN"></b><i><u id="comboBar"></u></i></div><div id="pop" aria-hidden="true"></div><div id="say"></div><button id="mute"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z" fill="#fff"/><path class="on" d="M15.500 9q2.500 3 0 6M18.500 6.500q4.500 5.500 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button><div id="pow" aria-hidden="true">퍽!</div>
 </section>
 <p id="note" aria-live="polite"></p>
 <section id="acts" aria-label="행동"></section>

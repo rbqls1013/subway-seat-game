@@ -18,7 +18,7 @@ var Engine = (() => {
 
   const create = (c, rng = Math.random) => {
     const s = {
-      v: 3, t: 0, station: 0, doorsOpen: false, phase: c.runSec, sent: 0, sentList: [], points: 0, missed: 0,
+      v: 4, t: 0, station: 0, doorsOpen: false, phase: c.runSec, sent: 0, sentList: [], points: 0, missed: 0,
       combo: 0, bestCombo: 0, comboLeft: 0, lock: 0, away: 0, count: 0, tired: {},
       over: false, slapped: false, meanRide: rng() < c.mean.rideChance
     };
@@ -42,11 +42,16 @@ var Engine = (() => {
       p.stress = Math.max(0, p.stress - c.calmPerSecond * dt);
       p.since += dt; p.left -= dt;
       if (p.left <= 0) {
-        if (p.gaze === "phone") setGaze(p, "look", ramp(s, c, c.gaze.look));
-        else { const seen = p.gaze === "look"; setGaze(p, "phone", phoneTime(s, c, rng)); if (!seen) p.since = 1; }
+        if (p.gaze === "phone") {
+          p.glared = p.mean && !p.glared && rng() < c.mean.glareChance;
+          if (p.glared) setGaze(p, "glare", ramp(s, c, c.mean.glareSec));
+          else setGaze(p, "look", ramp(s, c, c.gaze.look));
+        } else if (p.gaze === "glare") {
+          setGaze(p, "phone", phoneTime(s, c, rng)); p.since = 1; ev.push({ type: "held" });
+        } else { const seen = p.gaze === "look"; setGaze(p, "phone", phoneTime(s, c, rng)); if (!seen) p.since = 1; }
         ev.push({ type: "gaze" });
       }
-      if (s.combo && (s.comboLeft -= dt) <= 0) { ev.push({ type: "comboLost", combo: s.combo }); s.combo = 0; }
+      if (s.combo && p.gaze !== "glare" && (s.comboLeft -= dt) <= 0) { ev.push({ type: "comboLost", combo: s.combo }); s.combo = 0; }
     }
 
     s.phase -= dt;
@@ -64,8 +69,12 @@ var Engine = (() => {
   const act = (s, c, id, rng = Math.random) => {
     const a = c.actions.find(x => x.id === id), p = s.person;
     if (!a || !canUse(s, a) || s.away > 0 || s.lock > 0 || p.gaze === "react") return [];
-    if (p.gaze === "phone") {
-      if (p.since < c.gaze.lateSec) return [{ type: "late" }];
+    if (p.gaze === "glare" && p.since >= c.mean.graceSec) { // 노려볼 때 건드리면 맞는다
+      s.over = s.slapped = true;
+      return [{ type: "slap", action: a }];
+    }
+    if (p.gaze !== "look") {
+      if (p.gaze === "phone" && p.since < c.gaze.lateSec) return [{ type: "late" }];
       const lost = s.combo;
       s.combo = 0; s.lock = c.missLock; p.stress = Math.max(0, p.stress - c.missCalm);
       return [{ type: "miss", action: a, lost }];
@@ -84,8 +93,6 @@ var Engine = (() => {
     if (p.stress >= c.stressMax) {
       s.sent++; s.sentList.push({ look: p.look, mean: p.mean }); s.points += c.points.send + c.points.sendPerCombo * s.combo; s.away = c.rageSec;
       ev.push({ type: "rage" });
-    } else if (p.mean && p.stress >= c.mean.slapFrom && rng() < c.mean.slapChance) {
-      s.over = s.slapped = true; ev.push({ type: "slap" });
     }
     return ev;
   };

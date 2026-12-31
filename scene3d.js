@@ -121,7 +121,7 @@ var Scene3D = (() => {
     return { g, skin, phone, legs, arms, head, cv, tex, L };
   };
   const drawFace = (h, t, asleep, gaze) => {
-    if (h.L.style === "mean") t = .45 + t * .55; // 가만있어도 인상을 쓴다
+    if (h.L.style === "mean") t = gaze === "glare" ? .95 : .45 + t * .35; // 가만있어도 인상을 쓴다
     const c = h.cv.getContext("2d"), dark = "#1d1a22";
     c.clearRect(0, 0, 256, 256); c.lineCap = c.lineJoin = "round"; c.strokeStyle = c.fillStyle = dark;
     const line = (w, ...p) => { c.lineWidth = w; c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); };
@@ -131,9 +131,9 @@ var Scene3D = (() => {
       if (gaze === "phone") { // 폰을 보느라 내리깐 눈
         c.beginPath(); c.ellipse(x, 126, 14, 9, 0, 0, Math.PI); c.fill(); line(8, [x - 19, 124], [x + 19, 124]);
       } else {
-        const big = gaze === "look" || gaze === "scared" ? 1.3 : 1;
+        const big = gaze === "look" || gaze === "scared" || gaze === "glare" ? 1.3 : 1;
         if (big > 1) { c.fillStyle = "#fff"; c.beginPath(); c.ellipse(x, 116, 27, 32, 0, 0, 7); c.fill(); c.lineWidth = 5; c.stroke(); }
-        c.fillStyle = dark; c.beginPath(); c.ellipse(x, 118, 14, (21 - t * 7), 0, 0, 7); c.fill();
+        c.fillStyle = dark; c.beginPath(); gaze === "glare" ? c.arc(x, 118, 8, 0, 7) : c.ellipse(x, 118, 14, 21 - t * 7, 0, 0, 7); c.fill();
         c.fillStyle = "#fff"; c.beginPath(); c.arc(x + 5, 110, 5, 0, 7); c.fill();
       }
       const tilt = -7 + t * 25;
@@ -365,7 +365,7 @@ var Scene3D = (() => {
       hero.arms[0].rotation.x = pose === "rage" ? -2.6 : calmNow ? (gaze === "phone" ? -1.2 : -.95) : -s;
       hero.arms[0].rotation.z = calmNow ? .3 : 0;
       hero.arms[1].rotation.x = hold ? -Math.PI * hold : pose === "rage" ? -2.6 : s;
-      const threat = hero.L.style === "mean" && temper >= CONFIG.mean.slapFrom / CONFIG.stressMax && !pose.match(/rage|off|slap/);
+      const threat = gaze === "glare" && calmNow;
       if (threat) hero.arms[1].rotation.x = -2.1 + Math.sin(t * 22) * .14 * live; // 봉을 놓고 주먹을 든다
       hero.arms[1].rotation.z = 0;
       if (pose === "slap" && p < 1.2) {
